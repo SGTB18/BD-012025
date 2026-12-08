@@ -1,4 +1,4 @@
-from odoo import _, models
+from odoo import models
 
 from .sale_order import DP_CONTEXT_KEY
 
@@ -8,7 +8,11 @@ class SaleOrderLine(models.Model):
 
     def _dp_get_deducted_amount(self):
         """Montant HT de cet acompte déjà déduit sur les factures normales et avoirs
-        (brouillons compris, factures annulées exclues)."""
+        (brouillons compris, factures annulées exclues).
+
+        Le calcul porte sur quantité x prix : il reste juste quelle que soit la
+        présentation de la ligne (quantité 1 / prix négatif, ou quantité -1 / prix
+        positif comme dans le standard Odoo)."""
         self.ensure_one()
         deducted = 0.0
         for inv_line in self.invoice_lines:
@@ -27,18 +31,13 @@ class SaleOrderLine(models.Model):
         res = super()._prepare_invoice_line(**optional_values)
         amounts = self.env.context.get(DP_CONTEXT_KEY) or {}
         if self.is_downpayment and not self.display_type and self.id in amounts:
-            amount = amounts[self.id]
+            # Présentation GEKA : quantité positive et prix négatif, libellé
+            # standard de l'acompte (sans pourcentage). Le montant de la ligne
+            # (quantité x prix) est identique à celui du standard Odoo.
             res.update({
-                "quantity": -1.0,
-                "price_unit": amount,
+                "quantity": 1.0,
+                "price_unit": -amounts[self.id],
                 # Les taxes sont recalculées sur le montant proratisé.
                 "extra_tax_data": None,
             })
-            if self.price_unit:
-                percent = 100.0 * amount / self.price_unit
-                res["name"] = _(
-                    "%(name)s (déduction proportionnelle : %(percent)s %%)",
-                    name=res.get("name") or "",
-                    percent=f"{percent:.2f}".replace(".", ","),
-                )
         return res
