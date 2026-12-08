@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_dp_prorata" model="ir.ui.view">
+        <field name="name">sale.order.form.dp.prorata</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='sale_info']" position="inside">
+                <field name="dp_deduction_mode" groups="account.group_account_manager"/>
+                <field name="dp_deduction_mode" groups="!account.group_account_manager" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
