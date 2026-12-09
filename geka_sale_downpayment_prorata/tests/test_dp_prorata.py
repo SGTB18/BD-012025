@@ -75,10 +75,10 @@ class TestDownPaymentProrata(TestSaleCommon):
         self.assertAlmostEqual(inv1.amount_untaxed, 350.0)
         # TVA de la ligne d'acompte cohérente avec le prorata
         self.assertAlmostEqual(inv1.amount_tax, 350.0 * self.tax.amount / 100)
-        # Présentation : quantité positive, prix négatif, libellé sans pourcentage
+        # Présentation standard Odoo : quantité -1, prix positif, libellé sans pourcentage
         dp_inv_line = self._dp_invoice_line(inv1)
-        self.assertEqual(dp_inv_line.quantity, 1.0)
-        self.assertAlmostEqual(dp_inv_line.price_unit, -150.0)
+        self.assertEqual(dp_inv_line.quantity, -1.0)
+        self.assertAlmostEqual(dp_inv_line.price_unit, 150.0)
         self.assertAlmostEqual(dp_inv_line.price_subtotal, -150.0)
         self.assertNotIn("déduction proportionnelle", dp_inv_line.name)
         inv1.action_post()
@@ -102,8 +102,8 @@ class TestDownPaymentProrata(TestSaleCommon):
         self.line_b.qty_delivered = 10
         inv3 = self._invoice()
         self.assertAlmostEqual(self._dp_deduction(inv3), 450.0)
-        self.assertEqual(self._dp_invoice_line(inv3).quantity, 1.0)
-        self.assertAlmostEqual(self._dp_invoice_line(inv3).price_unit, -450.0)
+        self.assertEqual(self._dp_invoice_line(inv3).quantity, -1.0)
+        self.assertAlmostEqual(self._dp_invoice_line(inv3).price_unit, 450.0)
         inv3.action_post()
         self.assertAlmostEqual(self.dp_line.price_unit, 600.0)
         self.assertAlmostEqual(self.dp_line._dp_get_remaining_amount(), 0.0)
@@ -139,7 +139,7 @@ class TestDownPaymentProrata(TestSaleCommon):
         # Standard Odoo : tout l'acompte sur la 1re facture (qui devient un avoir)
         self.assertAlmostEqual(self._dp_deduction(inv), 600.0)
         self.assertEqual(inv.move_type, "out_refund")
-        # Dans l'avoir, la ligne d'acompte garde une quantité positive
+        # Avoir (standard Odoo) : quantités inversées, l'acompte passe en 1 x 600
         dp_inv_line = self._dp_invoice_line(inv)
         self.assertEqual(dp_inv_line.quantity, 1.0)
         self.assertAlmostEqual(dp_inv_line.price_unit, 600.0)
@@ -148,15 +148,15 @@ class TestDownPaymentProrata(TestSaleCommon):
         self.assertAlmostEqual(inv.amount_tax, 100.0 * self.tax.amount / 100)
 
     def test_standard_mode_invoice(self):
-        # Tout livré : facture de 2000, acompte entier déduit -> 1 x -600
+        # Tout livré : facture de 2000, acompte entier déduit -> -1 x 600
         self.line_a.qty_delivered = 10
         self.line_b.qty_delivered = 10
         dp_invoice = self.order.invoice_ids
         inv = self._invoice(choice="standard")
         self.assertEqual(inv.move_type, "out_invoice")
         dp_inv_line = self._dp_invoice_line(inv)
-        self.assertEqual(dp_inv_line.quantity, 1.0)
-        self.assertAlmostEqual(dp_inv_line.price_unit, -600.0)
+        self.assertEqual(dp_inv_line.quantity, -1.0)
+        self.assertAlmostEqual(dp_inv_line.price_unit, 600.0)
         self.assertAlmostEqual(dp_inv_line.price_subtotal, -600.0)
         self._assert_tax_data_consistent(dp_inv_line)
         self.assertAlmostEqual(inv.amount_untaxed, 1400.0)
@@ -171,7 +171,7 @@ class TestDownPaymentProrata(TestSaleCommon):
 
     def test_standard_mode_keeps_dp_tax_amounts(self):
         # Odoo mémorise sur la ligne d'acompte de la commande les montants de TVA
-        # exacts de l'acompte. La déduction en 1 x -prix doit les reprendre tels quels.
+        # exacts de l'acompte. La déduction (-1 x prix) doit les reprendre tels quels.
         data = dict(self.dp_line.extra_tax_data or {})
         self.assertTrue(data.get("manual_tax_amounts"), "TVA de l'acompte non mémorisée")
         manual = {
@@ -184,7 +184,7 @@ class TestDownPaymentProrata(TestSaleCommon):
         self.line_a.qty_delivered = 10
         self.line_b.qty_delivered = 10
         inv = self._invoice(choice="standard")
-        self.assertEqual(self._dp_invoice_line(inv).quantity, 1.0)
+        self.assertEqual(self._dp_invoice_line(inv).quantity, -1.0)
         self.assertAlmostEqual(
             inv.amount_tax, 2000.0 * self.tax.amount / 100 - memorised_tax
         )
