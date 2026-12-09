@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_dp_deduction_choice_view_form" model="ir.ui.view">
+        <field name="name">sale.dp.deduction.choice.form</field>
+        <field name="model">sale.dp.deduction.choice</field>
+        <field name="arch" type="xml">
+            <form string="Déduction de l'acompte">
+                <p>
+                    Voulez-vous une facture avec <strong>déduction proportionnelle de l'acompte</strong> ?
+                </p>
+                <p class="text-muted">
+                    Oui : chaque facture déduit l'acompte au prorata du montant HT facturé par rapport
+                    au montant HT de la commande, et la dernière facture solde le reste.<br/>
+                    Non : l'acompte est déduit en totalité sur cette facture (comportement standard).<br/>
+                    Ce choix s'appliquera à toutes les factures suivantes de la commande. Seul un
+                    responsable facturation pourra le modifier.
+                </p>
+                <field name="order_count" invisible="1"/>
+                <group invisible="order_count &lt; 2">
+                    <field name="order_ids" widget="many2many_tags"/>
+                </group>
+                <footer>
+                    <button name="action_proportional" type="object" string="Oui, déduction proportionnelle"
+                        class="btn-primary" data-hotkey="q"/>
+                    <button name="action_standard" type="object" string="Non, déduction totale"
+                        class="btn-secondary" data-hotkey="w"/>
+                    <button string="Annuler" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
