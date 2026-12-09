@@ -13,7 +13,7 @@ Déduction proportionnelle des acomptes sur les factures partielles
   commande) - acompte déjà déduit. La dernière facture solde le reste exact.
 * Les avoirs restituent la part d'acompte qu'ils annulent.
 """,
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "category": "Sales/Sales",
     "author": "CMEN",
     "license": "LGPL-3",
