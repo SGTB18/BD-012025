@@ -10,6 +10,7 @@
 5. Plusieurs acomptes : le même ratio s'applique à chacun.
 6. Avoirs : un avoir sur une facture partielle rend disponible la part d'acompte qu'elle avait déduite.
 7. TVA : la ligne d'acompte déduite garde les taxes de l'acompte d'origine, recalculées sur le montant proratisé.
+8. Présentation (modes proportionnel et standard) : la ligne d'acompte déduite affiche une quantité de 1 et un prix négatif (ex. 1 × -150,00 €), avec le libellé standard de l'acompte, sans pourcentage. Si la facture devient un avoir (acompte supérieur au montant facturé), la quantité reste positive et le prix devient positif (ex. 1 × 600,00 €). En mode standard, les montants de TVA mémorisés de l'acompte sont conservés.
 
 ## Commandes existantes
 À l'installation, les commandes avec acompte qui ont déjà une facture normale passent en mode « Standard » : la question n'est pas posée. Un administrateur facturation peut passer une commande en « Proportionnelle » ; le calcul cumulatif rattrape alors le reste d'acompte sur les factures suivantes.
