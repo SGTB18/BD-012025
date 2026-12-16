@@ -51,8 +51,14 @@ class SaleOrder(models.Model):
     # Calcul
     # ------------------------------------------------------------------
     def _dp_get_downpayment_lines(self):
+        """Lignes d'acompte réellement facturées. Une ligne dont la facture d'acompte a été
+        supprimée ou modifiée n'a rien à déduire et ne doit pas compenser les autres."""
         self.ensure_one()
-        return self.order_line.filtered(lambda l: l.is_downpayment and not l.display_type)
+        return self.order_line.filtered(
+            lambda l: l.is_downpayment
+            and not l.display_type
+            and l._dp_get_origin_invoice_lines()
+        )
 
     def _dp_get_product_lines(self):
         self.ensure_one()
