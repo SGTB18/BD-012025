@@ -1,6 +1,10 @@
+import logging
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare, float_is_zero
+
+_logger = logging.getLogger(__name__)
 
 DP_CONTEXT_KEY = "geka_dp_prorata_amounts"
 
@@ -110,7 +114,49 @@ class SaleOrder(models.Model):
                 # Jamais plus que le reste, jamais plus rendu que déjà déduit.
                 amount = max(-deducted, min(amount, remaining))
             amounts[dp_line.id] = currency.round(amount)
-        return amounts
+        return self._dp_compensate_amounts(dp_lines, amounts)
+
+    def _dp_compensate_amounts(self, dp_lines, amounts):
+        """Compense les lignes d'acompte trop déduites avec les autres.
+
+        Si une déduction a été imputée à la main sur la mauvaise ligne d'acompte, le
+        calcul rendrait le trop-déduit d'un côté et le reprendrait de l'autre. Entre
+        lignes de même taux de TVA, seul le solde est déduit : le total est le même,
+        sans ligne d'acompte positive sur la facture."""
+        self.ensure_one()
+        result = dict(amounts)
+        for lines in dp_lines.grouped(lambda l: l._dp_get_compensation_key()).values():
+            net = sum(amounts[line.id] for line in lines)
+            # Lignes dans le sens du solde, réduites du montant des autres (mises à 0).
+            sign = 1.0 if net >= 0 else -1.0
+            to_absorb = sum(max(0.0, -sign * amounts[line.id]) for line in lines)
+            if not to_absorb:
+                continue
+            for line in lines:
+                value = max(0.0, sign * amounts[line.id])
+                absorbed = min(value, to_absorb)
+                to_absorb -= absorbed
+                result[line.id] = line.currency_id.round(sign * (value - absorbed))
+        return result
+
+    # ------------------------------------------------------------------
+    # Réparation
+    # ------------------------------------------------------------------
+    def _dp_repair_downpayment_lines(self):
+        """Rétablit le montant et le libellé des lignes d'acompte de la commande à partir
+        de la facture d'acompte. Aucune facture n'est modifiée."""
+        for line in self.order_line.filtered(lambda l: l.is_downpayment and not l.display_type):
+            if not any(l.move_id.state == "posted" for l in line._dp_get_origin_invoice_lines()):
+                continue
+            old_name, old_price = line.name, line.price_unit
+            price = line._get_downpayment_line_price_unit(set())
+            if line.currency_id.compare_amounts(price, old_price) and not line.order_id.locked:
+                line.price_unit = price
+            line._compute_name()
+            _logger.info(
+                "Acompte %s (ligne %s) : %.3f -> %.3f, %r -> %r",
+                line.order_id.name, line.id, old_price, line.price_unit, old_name, line.name,
+            )
 
     # ------------------------------------------------------------------
     # Surcharges de la facturation standard
