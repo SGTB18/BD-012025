@@ -11,6 +11,12 @@
 6. Avoirs : un avoir sur une facture partielle rend disponible la part d'acompte qu'elle avait déduite.
 7. TVA : la ligne d'acompte déduite garde les taxes de l'acompte d'origine, recalculées sur le montant proratisé.
 8. Présentation (modes proportionnel et standard) : celle d'Odoo, quantité -1 et prix positif (ex. -1 × 150,00 €), avec le libellé standard de l'acompte, sans pourcentage.
+9. Plusieurs lignes d'acompte (marchandise et fret) : si une déduction a été imputée à la main sur la mauvaise ligne, les factures suivantes compensent entre lignes de même taux de TVA. Le total déduit est le même, sans ligne d'acompte positive.
+10. Factures modifiées à la main : le montant et la référence de l'acompte sont toujours lus sur la facture d'acompte. Ils ne changent plus si une déduction est saisie en 1 × prix négatif, si une ligne d'acompte est supprimée ou si des articles sont ajoutés sans lien avec la commande.
+
+## Versions
+- **19.0.1.2.0** : corrige l'acompte remis à 0 ou ajouté au lieu d'être déduit (commandes à plusieurs lignes d'acompte), la référence de la facture d'acompte qui disparaissait du libellé et les déductions non comptées sur les factures saisies à la main. La mise à jour rétablit les lignes d'acompte des commandes S01133, S01135, S01201 et S01208 ; aucune facture n'est modifiée.
+- **19.0.1.1.0** : première version en production.
 
 ## Commandes existantes
 À l'installation, les commandes avec acompte qui ont déjà une facture normale passent en mode « Standard » : la question n'est pas posée. Un administrateur facturation peut passer une commande en « Proportionnelle » ; le calcul cumulatif rattrape alors le reste d'acompte sur les factures suivantes.
