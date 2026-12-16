@@ -206,6 +206,25 @@ class TestDownPaymentMultiLines(TestSaleCommon):
                 lines, {self.dp_goods.id: 30.0, self.dp_freight.id: -40.0}),
             {self.dp_goods.id: 0.0, self.dp_freight.id: -10.0})
 
+    def test_down_payment_line_never_invoiced(self):
+        """Ligne d'acompte retirée de la facture d'acompte : ni déduite, ni compensée."""
+        self.dp_invoice.button_draft()
+        self._dp_lines(self.dp_invoice).filtered(
+            lambda l: l.sale_line_ids == self.dp_freight).unlink()
+        self.dp_invoice.action_post()
+        self.assertFalse(self.dp_freight.invoice_lines)
+        self.assertEqual(self.order._dp_get_downpayment_lines(), self.dp_goods)
+
+        # Marchandise trop déduite : la ligne jamais facturée n'absorbe rien
+        self.ruban.qty_delivered = 400
+        inv1 = self._invoice()
+        self._edit(inv1, self.dp_goods, 2400.0)
+        inv1.action_post()
+        amounts = self.order._dp_compute_prorata_amounts(final=True)
+        # Cumul facturé 6 880 + 1 200,19 de fret proposé = 8 080,19 sur 29 648,19
+        self.assertEqual(list(amounts), self.dp_goods.ids)
+        self.assertAlmostEqual(amounts[self.dp_goods.id], 2325.93 - 2400.0, 2)
+
     def test_credit_note_and_reversed_down_payment(self):
         self.ruban.qty_delivered = 400
         invoice = self._invoice()
